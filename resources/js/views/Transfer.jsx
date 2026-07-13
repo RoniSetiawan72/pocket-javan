@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useContext } from 'react';
 import { AuthContext } from '../context/AuthContext';
 import axios from 'axios';
+import Swal from 'sweetalert2';
 
 export default function Transfer() {
     const { user, fetchUserData } = useContext(AuthContext);
@@ -17,25 +18,86 @@ export default function Transfer() {
 
     const handleFormSubmit = async (e) => {
         e.preventDefault();
+
+        const confirmResult = await Swal.fire({
+            title: 'Are you sure?',
+            text: `You are about to make a transaction of Rp ${parseFloat(amount).toLocaleString('id-ID')}`,
+            icon: 'question',
+            showCancelButton: true,
+            confirmButtonColor: '#2563eb',
+            cancelButtonColor: '#6b7280',
+            confirmButtonText: 'Yes, proceed.!',
+            cancelButtonText: 'Cancel'
+        });
+
+        if (!confirmResult.isConfirmed) return;
+
+        Swal.fire({
+            title: 'Processing Transactions...',
+            text: 'Please wait, the system is verifying your funds.',
+            allowOutsideClick: false,
+            didOpen: () => {
+                Swal.showLoading();
+            }
+        });
+
         try {
             if (menu === 'topup') {
                 await axios.post('/transactions/topup', { amount });
-                alert('Top Up Berhasil!');
+
+                Swal.fire({
+                    icon: 'success',
+                    title: 'Transaction Successful!',
+                    text: 'The funds have been successfully processed in real-time.',
+                    confirmButtonColor: '#2563eb',
+                    timer: 3000,
+                    timerProgressBar: true
+                });
             } else if (menu === 'deposit') {
                 await axios.post('/transactions/pocket-deposit', { pocket_id: toPocketId, amount });
-                alert('Berhasil mengalokasikan dana ke pocket!');
+
+                Swal.fire({
+                    icon: 'success',
+                    title: 'Transaction Successful!',
+                    text: 'Successfully allocated funds to the pocket.',
+                    confirmButtonColor: '#2563eb',
+                    timer: 3000,
+                    timerProgressBar: true
+                });
             } else if (menu === 'pocket') {
                 await axios.post('/transactions/pocket-transfer', { from_pocket_id: fromPocketId, to_pocket_id: toPocketId, amount });
-                alert('Transfer sesama pocket sukses!');
+
+                Swal.fire({
+                    icon: 'success',
+                    title: 'Transaction Successful!',
+                    text: 'Internal Pocket transfer successful.',
+                    confirmButtonColor: '#2563eb',
+                    timer: 3000,
+                    timerProgressBar: true
+                });
             } else if (menu === 'external') {
                 await axios.post('/transactions/transfer-external', { target_account: targetAccount, amount });
-                alert('Transfer ke rekening tujuan berhasil!');
+
+                Swal.fire({
+                    icon: 'success',
+                    title: 'Transaction Successful!',
+                    text: 'Transfer to the destination account successful!',
+                    confirmButtonColor: '#2563eb',
+                    timer: 3000,
+                    timerProgressBar: true
+                });
             }
             setAmount('');
             setTargetAccount('');
             fetchUserData();
         } catch (err) {
-            alert(err.response?.data?.message || 'Terjadi kesalahan transaksi.');
+            Swal.close();
+            Swal.fire({
+                icon: 'error',
+                title: 'Transaksi Gagal',
+                text: err.response?.data?.message || 'A system error occurred while processing the transaction.',
+                confirmButtonColor: '#ef4444'
+            });
         }
     };
 

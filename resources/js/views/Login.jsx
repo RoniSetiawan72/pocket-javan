@@ -1,6 +1,7 @@
 import React, { useState, useContext } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AuthContext } from '../context/AuthContext';
+import Swal from 'sweetalert2';
 
 export default function Login() {
     const [email, setEmail] = useState('');
@@ -11,12 +12,25 @@ export default function Login() {
 
     const handleSubmit = async (e) => {
         e.preventDefault();
-        setError('');
+        Swal.fire({
+            title: 'Credential Verification...',
+            allowOutsideClick: false,
+            didOpen: () => { Swal.showLoading(); }
+        });
+
         try {
             await login(email, password);
-            navigate('/');
+            Swal.close();
+            navigate('/dashboard');
         } catch (err) {
-            setError(err.response?.data?.message || 'Login gagal. Periksa kembali akun Anda.');
+            Swal.close();
+
+            Swal.fire({
+                icon: 'error',
+                title: 'Login Gagal',
+                text: err.response?.data?.message || 'Incorrect email or password. Please check your account details.',
+                confirmButtonColor: '#2563eb'
+            });
         }
     };
 

@@ -47,8 +47,24 @@ export const AuthProvider = ({ children }) => {
         setUser(null);
     };
 
+    const register = async (name, email, password, password_confirmation, account_number) => {
+        const res = await axios.post('/register', {
+            name,
+            email,
+            password,
+            password_confirmation,
+            account_number: account_number || null
+        });
+
+        localStorage.setItem('token', res.data.access_token);
+        axios.defaults.headers.common['Authorization'] = `Bearer ${res.data.access_token}`;
+
+        setToken(res.data.access_token);
+        setUser(res.data.user);
+    }
+
     return (
-        <AuthContext.Provider value={{ user, token, login, logout, fetchUserData, loading }}>
+        <AuthContext.Provider value={{ user, token, login, register, logout, fetchUserData, loading }}>
             {!loading && children}
         </AuthContext.Provider>
     );
