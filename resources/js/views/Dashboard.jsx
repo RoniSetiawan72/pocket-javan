@@ -1,6 +1,7 @@
 import React, { useContext, useState, useEffect } from 'react';
 import { AuthContext } from '../context/AuthContext';
 import axios from 'axios';
+import Swal from 'sweetalert2';
 
 export default function Dashboard() {
     const { user, fetchUserData } = useContext(AuthContext);
@@ -29,13 +30,51 @@ export default function Dashboard() {
     };
 
     const handleDeletePocket = async (id) => {
-        if (confirm('Hapus pocket ini? Sisa saldo di dalamnya akan otomatis dikembalikan ke Rekening Utama.')) {
-            try {
-                await axios.delete(`/pockets/${id}`);
-                loadDashboardData();
-            } catch (err) {
-                alert('Gagal menghapus pocket');
+        const result = await Swal.fire({
+            title: 'Delete this pocket?',
+            text: 'The remaining balance will be automatically returned to your Main Account.',
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonColor: '#ef4444',
+            cancelButtonColor: '#6b7280',
+            confirmButtonText: 'Yes, Delete Pocket!',
+            cancelButtonText: 'Cancel'
+        });
+
+        if (!result.isConfirmed) return;
+
+        Swal.fire({
+            title: 'Deleting pocket...',
+            text: 'Please wait, the system is transferring your remaining balance.',
+            allowOutsideClick: false,
+            didOpen: () => {
+                Swal.showLoading();
             }
+        });
+
+        try {
+            await axios.delete(`/pockets/${id}`);
+
+            await loadDashboardData();
+
+            Swal.fire({
+                icon: 'success',
+                title: 'Pocket Deleted',
+                text: 'The Pocket has been successfully deleted, and the balance has been refunded.',
+                confirmButtonColor: '#2563eb',
+                timer: 2500,
+                timerProgressBar: true
+            });
+
+        } catch (err) {
+            Swal.close();
+
+            Swal.fire({
+                icon: 'error',
+                title: 'Failed to delete',
+                text: err.response?.data?.message || 'A system error occurred while attempting to delete the pocket.',
+                confirmButtonColor: '#ef4444'
+            });
         }
     };
 
